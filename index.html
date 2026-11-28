@@ -65,7 +65,6 @@
             overflow-y: auto;
             padding-right: 2px;
             user-select: none;
-            -webkit-user-select: none;
         }
 
         .cal-scroll-area::-webkit-scrollbar {
@@ -329,13 +328,6 @@
             flex-grow: 1;
         }
 
-        .forecast-card,
-        .forecast-card * {
-            -webkit-touch-callout: none !important;
-            -webkit-user-select: none !important;
-            user-select: none !important;
-        }
-
         .forecast-title {
             font-size: 18px;
             font-weight: 700;
@@ -353,6 +345,7 @@
             overflow-y: auto;
             max-height: 120px;
             padding-right: 2px;
+            -webkit-overflow-scrolling: touch;
         }
 
         .forecast-list::-webkit-scrollbar {
@@ -364,6 +357,7 @@
         }
 
         .forecast-row {
+            position: relative;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -373,6 +367,25 @@
             border-radius: 8px;
             border: 1px solid rgba(255, 255, 255, 0.1);
             flex-shrink: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        /* 覆蓋在預報列上的玻璃防選取層（保留上下滑動與長按放大） */
+        .glass-guard {
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.01);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: pan-y;
+            cursor: pointer;
         }
 
         .f-day {
@@ -390,7 +403,6 @@
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            cursor: pointer;
         }
 
         .f-temp {
@@ -558,11 +570,11 @@
                 <span id="updateStatus" style="font-size: 8px; font-weight: normal; color: #86efac;">已同步</span>
             </div>
             <div class="forecast-list" id="forecastList">
-                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span></div>
-                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span></div>
-                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span></div>
-                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span></div>
-                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span></div>
+                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span><div class="glass-guard"></div></div>
+                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span><div class="glass-guard"></div></div>
+                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span><div class="glass-guard"></div></div>
+                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span><div class="glass-guard"></div></div>
+                <div class="forecast-row"><span class="f-day">--月--日 (--)</span><span class="f-cond">--</span><span class="f-temp">--° / --°</span><div class="glass-guard"></div></div>
             </div>
         </div>
     </div>
@@ -871,8 +883,9 @@
                         forecastHtml += `
                             <div class="forecast-row">
                                 <span class="f-day">${m}月${d}日 (${shortWeek})</span>
-                                <span class="f-cond" data-fulltext="${fullWeatherText}">${fullWeatherText}</span>
+                                <span class="f-cond">${fullWeatherText}</span>
                                 <span class="f-temp">${day.forecastMaxtemp.value}° / ${day.forecastMintemp.value}°</span>
+                                <div class="glass-guard" data-fulltext="${fullWeatherText}"></div>
                             </div>
                         `;
                     });
@@ -893,28 +906,28 @@
 
         function setupForecastPopupEvents() {
             const popup = document.getElementById('forecastPopup');
-            const condElements = document.querySelectorAll('.f-cond');
+            const guards = document.querySelectorAll('.glass-guard');
 
-            condElements.forEach(el => {
-                const fullText = el.getAttribute('data-fulltext');
+            guards.forEach(guard => {
+                const fullText = guard.getAttribute('data-fulltext');
                 if (!fullText) return;
 
                 let pressTimer = null;
-                let touchMoved = false;
+                let moved = false;
 
-                const clearSelection = () => {
+                const clearSel = () => {
                     if (window.getSelection) {
                         window.getSelection().removeAllRanges();
                     }
                 };
 
                 const startPress = () => {
-                    touchMoved = false;
-                    clearSelection();
+                    moved = false;
+                    clearSel();
                     if (pressTimer) clearTimeout(pressTimer);
                     pressTimer = setTimeout(() => {
-                        if (!touchMoved) {
-                            clearSelection();
+                        if (!moved) {
+                            clearSel();
                             popup.innerText = fullText;
                             popup.style.display = 'block';
                         }
@@ -922,7 +935,7 @@
                 };
 
                 const movePress = () => {
-                    touchMoved = true;
+                    moved = true;
                     cancelPress();
                 };
 
@@ -934,26 +947,18 @@
                     popup.style.display = 'none';
                 };
 
-                el.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    return false;
-                });
+                guard.addEventListener('contextmenu', e => e.preventDefault());
+                guard.addEventListener('selectstart', e => e.preventDefault());
 
-                el.addEventListener('selectstart', (e) => {
-                    e.preventDefault();
-                    return false;
-                });
+                guard.addEventListener('mousedown', startPress);
+                guard.addEventListener('mouseup', cancelPress);
+                guard.addEventListener('mouseleave', cancelPress);
+                guard.addEventListener('mousemove', movePress);
 
-                el.addEventListener('mousedown', startPress);
-                el.addEventListener('mouseup', cancelPress);
-                el.addEventListener('mouseleave', cancelPress);
-                el.addEventListener('mousemove', cancelPress);
-
-                el.addEventListener('touchstart', startPress, { passive: true });
-                el.addEventListener('touchend', cancelPress);
-                el.addEventListener('touchcancel', cancelPress);
-                el.addEventListener('touchmove', movePress, { passive: true });
+                guard.addEventListener('touchstart', startPress, { passive: true });
+                guard.addEventListener('touchend', cancelPress);
+                guard.addEventListener('touchcancel', cancelPress);
+                guard.addEventListener('touchmove', movePress, { passive: true });
             });
         }
 
