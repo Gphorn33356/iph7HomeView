@@ -65,6 +65,7 @@
             overflow-y: auto;
             padding-right: 2px;
             user-select: none;
+            -webkit-user-select: none;
         }
 
         .cal-scroll-area::-webkit-scrollbar {
@@ -328,6 +329,13 @@
             flex-grow: 1;
         }
 
+        .forecast-card,
+        .forecast-card * {
+            -webkit-touch-callout: none !important;
+            -webkit-user-select: none !important;
+            user-select: none !important;
+        }
+
         .forecast-title {
             font-size: 18px;
             font-weight: 700;
@@ -365,33 +373,32 @@
             border-radius: 8px;
             border: 1px solid rgba(255, 255, 255, 0.1);
             flex-shrink: 0;
-            user-select: none;
         }
 
-        .f-day { 
-            width: 85px; 
-            color: #e2e8f0; 
-            font-weight: 500; 
-            white-space: nowrap; 
+        .f-day {
+            width: 85px;
+            color: #e2e8f0;
+            font-weight: 500;
+            white-space: nowrap;
         }
 
-        .f-cond { 
-            flex-grow: 1; 
-            text-align: left; 
-            color: rgba(255, 255, 255, 0.9); 
-            padding: 0 10px; 
-            overflow: hidden; 
-            text-overflow: ellipsis; 
-            white-space: nowrap; 
+        .f-cond {
+            flex-grow: 1;
+            text-align: left;
+            color: rgba(255, 255, 255, 0.9);
+            padding: 0 10px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
             cursor: pointer;
         }
 
-        .f-temp { 
-            font-weight: 700; 
-            color: #ffffff; 
-            width: 75px; 
-            text-align: right; 
-            white-space: nowrap; 
+        .f-temp {
+            font-weight: 700;
+            color: #ffffff;
+            width: 75px;
+            text-align: right;
+            white-space: nowrap;
         }
 
         /* 50% 半透明預報彈出視窗樣式 */
@@ -566,7 +573,7 @@
     <script>
         let globalWeatherData = null;
         let globalForecastData = null;
-        
+
         let hkHolidays = {
             "2026-01-01": "元旦",
             "2026-02-17": "初一",
@@ -624,7 +631,7 @@
                                 else if (nameStr.includes('重陽')) shortName = '重陽';
                                 else if (nameStr.includes('中秋')) shortName = '中秋';
                                 else if (nameStr.includes('聖誕')) shortName = '聖誕';
-                                
+
                                 hkHolidays[dStr] = shortName;
                             }
                         });
@@ -635,14 +642,13 @@
             }
         }
 
-        // 更新上方標頭日期顯示
         function updateHeaderByDate(year, month, day) {
             const engMonths = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
             const engWeekdays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
             const cnWeekdays = ["日", "一", "二", "三", "四", "五", "六"];
 
             document.getElementById('calCnDate').innerText = `${year}年${month}月${day}日`;
-            
+
             let viewDateObj = new Date(year, month - 1, day);
             let dayOfWeek = viewDateObj.getDay();
             document.getElementById('calEnDate').innerText = `${engMonths[month - 1]} ${engWeekdays[dayOfWeek]}`;
@@ -660,7 +666,6 @@
             const calGrid = document.getElementById('miniCalendar');
             let html = '';
 
-            // 生成從去年 2 月到明年 12 月的連續滾動日曆
             for (let mOffset = -3; mOffset <= 12; mOffset++) {
                 let targetDateObj = new Date(currentYear, currentMonth + mOffset, 1);
                 let targetYear = targetDateObj.getFullYear();
@@ -678,12 +683,12 @@
                     const isToday = (d === currentDate && targetMonth === currentMonth && targetYear === currentYear) ? 'today' : '';
                     const dayOfWeek = (firstDayIndex + d - 1) % 7;
                     const isSunday = (dayOfWeek === 0) ? 'sunday' : '';
-                    
+
                     const mStr = String(targetMonth + 1).padStart(2, '0');
                     const dStr = String(d).padStart(2, '0');
                     const dateKey = `${targetYear}-${mStr}-${dStr}`;
                     const holidayName = hkHolidays[dateKey];
-                    
+
                     let holidayClass = (holidayName || isSunday) ? 'holiday-cell' : '';
                     let tagHtml = holidayName ? `<span class="holiday-tag">${holidayName}</span>` : '';
 
@@ -704,7 +709,6 @@
 
             calGrid.innerHTML = html;
 
-            // 自動捲動到今天所在位置
             setTimeout(() => {
                 const todayCell = calGrid.querySelector('.day-cell.today');
                 const scrollArea = document.getElementById('calScrollArea');
@@ -716,14 +720,13 @@
             }, 100);
         }
 
-        // 滾動時即時更新上方月份與日期，並設定 5 秒無操作返回今日
         const scrollArea = document.getElementById('calScrollArea');
         scrollArea.addEventListener('scroll', () => {
             if (isProgrammaticScroll) return;
 
             const scrollRect = scrollArea.getBoundingClientRect();
             const cells = scrollArea.querySelectorAll('.day-cell[data-date]');
-            
+
             let closestCell = null;
             let minDistance = Infinity;
 
@@ -757,10 +760,9 @@
                     updateHeaderByDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
                 }
                 setTimeout(() => { isProgrammaticScroll = false; }, 500);
-            }, 5000); // 改為 5 秒後自動返回今日
-        }, {passive: true});
+            }, 5000);
+        }, { passive: true });
 
-        // 更新時鐘（含秒數）
         function updateClock() {
             const now = new Date();
             const hours24 = now.getHours();
@@ -782,10 +784,10 @@
         setInterval(updateClock, 1000);
         updateClock();
 
-        document.addEventListener("visibilitychange", function() {
+        document.addEventListener("visibilitychange", function () {
             if (!document.hidden) updateClock();
         });
-        window.addEventListener("focus", function() {
+        window.addEventListener("focus", function () {
             updateClock();
         });
 
@@ -823,7 +825,7 @@
             if (globalForecastData && globalForecastData.weatherForecast && globalForecastData.weatherForecast.length > 0) {
                 const todayForecast = globalForecastData.weatherForecast[0];
                 document.getElementById('todayHighLow').innerText = `高 ${todayForecast.forecastMaxtemp.value}° / 低 ${todayForecast.forecastMintemp.value}°`;
-                
+
                 const weatherText = todayForecast.forecastWeather || "";
                 document.getElementById('weatherIcon').innerHTML = getWeatherSvg(weatherText);
             }
@@ -898,13 +900,30 @@
                 if (!fullText) return;
 
                 let pressTimer = null;
+                let touchMoved = false;
+
+                const clearSelection = () => {
+                    if (window.getSelection) {
+                        window.getSelection().removeAllRanges();
+                    }
+                };
 
                 const startPress = () => {
+                    touchMoved = false;
+                    clearSelection();
                     if (pressTimer) clearTimeout(pressTimer);
                     pressTimer = setTimeout(() => {
-                        popup.innerText = fullText;
-                        popup.style.display = 'block';
+                        if (!touchMoved) {
+                            clearSelection();
+                            popup.innerText = fullText;
+                            popup.style.display = 'block';
+                        }
                     }, 400);
+                };
+
+                const movePress = () => {
+                    touchMoved = true;
+                    cancelPress();
                 };
 
                 const cancelPress = () => {
@@ -915,15 +934,26 @@
                     popup.style.display = 'none';
                 };
 
+                el.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return false;
+                });
+
+                el.addEventListener('selectstart', (e) => {
+                    e.preventDefault();
+                    return false;
+                });
+
                 el.addEventListener('mousedown', startPress);
                 el.addEventListener('mouseup', cancelPress);
                 el.addEventListener('mouseleave', cancelPress);
                 el.addEventListener('mousemove', cancelPress);
 
-                el.addEventListener('touchstart', startPress, {passive: true});
+                el.addEventListener('touchstart', startPress, { passive: true });
                 el.addEventListener('touchend', cancelPress);
                 el.addEventListener('touchcancel', cancelPress);
-                el.addEventListener('touchmove', cancelPress);
+                el.addEventListener('touchmove', movePress, { passive: true });
             });
         }
 
